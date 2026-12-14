@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎮 猜拳大冒險 - 奇幻RPG對決</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Noto Sans TC 與 Cinzel (奇幻標題感) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 自定義字體與奇幻背景 */
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: radial-gradient(circle at top, #1e1b4b 0%, #0f172a 60%, #020617 100%);
+            min-height: 100vh;
+            color: #f8fafc;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-fantasy {
+            font-family: 'Cinzel', 'Noto Sans TC', serif;
+        }
+
+        /* 星空粒子背景裝飾 */
+        .stars-bg {
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, #fde047, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 40px 70px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 50px 160px, #a855f7, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 90px 40px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 130px 80px, #38bdf8, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 160px 120px, #fde047, rgba(0,0,0,0));
+            background-repeat: repeat;
+            background-size: 200px 200px;
+            opacity: 0.35;
+        }
+
+        /* 玻璃擬態卡片 */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7);
+        }
+
+        /* 裝備選擇卡片特效 */
+        .equip-card {
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 2px solid rgba(148, 163, 184, 0.2);
+            background: rgba(15, 23, 42, 0.6);
+        }
+        .equip-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(250, 204, 21, 0.5);
+        }
+        .equip-card.selected {
+            border-color: #facc15;
+            background: linear-gradient(145deg, rgba(250, 204, 21, 0.15) 0%, rgba(168, 85, 247, 0.15) 100%);
+            box-shadow: 0 0 25px rgba(250, 204, 21, 0.35), inset 0 0 15px rgba(250, 204, 21, 0.15);
+            transform: translateY(-4px) scale(1.02);
+        }
+
+        /* 3D 遊戲按鈕樣式 */
+        .btn-rpg {
+            background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+            box-shadow: 0 5px 0 #92400e, 0 10px 20px rgba(217, 119, 6, 0.4);
+            transition: all 0.1s ease;
+        }
+        .btn-rpg:hover:not(:disabled) {
+            filter: brightness(1.08);
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 #92400e, 0 14px 24px rgba(217, 119, 6, 0.5);
+        }
+        .btn-rpg:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #92400e, 0 4px 10px rgba(217, 119, 6, 0.4);
+        }
+
+        /* 出拳按鈕專用樣式 */
+        .btn-move {
+            background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+            border: 2px solid #475569;
+            box-shadow: 0 6px 0 #0f172a, 0 10px 15px rgba(0, 0, 0, 0.5);
+            transition: all 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .btn-move:hover:not(:disabled) {
+            border-color: #facc15;
+            background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+            transform: translateY(-4px);
+            box-shadow: 0 10px 0 #0f172a, 0 15px 25px rgba(250, 204, 21, 0.25);
+        }
+        .btn-move:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #0f172a;
+        }
+        .btn-move:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 動畫關鍵影格 */
+        @keyframes shakeHandLeft {
+            0%, 100% { transform: rotate(0deg) translateY(0); }
+            25% { transform: rotate(-20deg) translateY(-18px); }
+            50% { transform: rotate(10deg) translateY(5px); }
+            75% { transform: rotate(-20deg) translateY(-18px); }
+        }
+
+        @keyframes shakeHandRight {
+            0%, 100% { transform: scaleX(-1) rotate(0deg) translateY(0); }
+            25% { transform: scaleX(-1) rotate(-20deg) translateY(-18px); }
+            50% { transform: scaleX(-1) rotate(10deg) translateY(5px); }
+            75% { transform: scaleX(-1) rotate(-20deg) translateY(-18px); }
+        }
+
+        @keyframes popReveal {
+            0% { transform: scale(0.4); opacity: 0; }
+            70% { transform: scale(1.25); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes popRevealRight {
+            0% { transform: scaleX(-1) scale(0.4); opacity: 0; }
+            70% { transform: scaleX(-1) scale(1.25); }
+            100% { transform: scaleX(-1) scale(1); opacity: 1; }
+        }
+
+        @keyframes critScreenShake {
+            0%, 100% { transform: translate(0, 0); }
+            10%, 30%, 50%, 70%, 90% { transform: translate(-6px, 4px); }
+            20%, 40%, 60%, 80% { transform: translate(6px, -4px); }
+        }
+
+        @keyframes goldGlow {
+            0% { box-shadow: 0 0 5px #facc15; }
+            50% { box-shadow: 0 0 40px #facc15, 0 0 70px #f59e0b; border-color: #fef08a; }
+            100% { box-shadow: 0 0 5px #facc15; }
+        }
+
+        @keyframes shieldFlash {
+            0% { box-shadow: 0 0 0 rgba(56, 189, 248, 0); }
+            50% { box-shadow: 0 0 45px #38bdf8, inset 0 0 30px #38bdf8; border-color: #7dd3fc; }
+            100% { box-shadow: 0 0 0 rgba(56, 189, 248, 0); }
+        }
+
+        @keyframes cloverFlash {
+            0% { box-shadow: 0 0 0 rgba(74, 222, 128, 0); }
+            50% { box-shadow: 0 0 45px #4ade80, inset 0 0 30px #4ade80; border-color: #86efac; }
+            100% { box-shadow: 0 0 0 rgba(74, 222, 128, 0); }
+        }
+
+        @keyframes floatUpFade {
+            0% { opacity: 1; transform: translateY(0) scale(0.8); }
+            20% { transform: translateY(-10px) scale(1.15); }
+            100% { opacity: 0; transform: translateY(-55px) scale(1); }
+        }
+
+        .anim-shake-left { animation: shakeHandLeft 0.55s ease-in-out; }
+        .anim-shake-right { animation: shakeHandRight 0.55s ease-in-out; }
+        .anim-reveal-left { animation: popReveal 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .anim-reveal-right { animation: popRevealRight 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .anim-crit-shake { animation: critScreenShake 0.45s ease-in-out; }
+        .anim-gold-glow { animation: goldGlow 1.1s ease-in-out; }
+        .anim-shield-flash { animation: shieldFlash 1.1s ease-in-out; }
+        .anim-clover-flash { animation: cloverFlash 1.1s ease-in-out; }
+        .anim-float-badge { animation: floatUpFade 1.5s ease-out forwards; }
+
+        /* 彩帶 Canvas */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 60;
+        }
+    </style>
+</head>
+<body class="relative flex flex-col items-center justify-center p-3 sm:p-6">
+    <!-- 背景星空層 -->
+    <div class="fixed inset-0 stars-bg pointer-events-none z-0"></div>
+    <!-- 勝利彩帶特效層 -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- 頂部全域工具列 (音效開關) -->
+    <div class="w-full max-w-2xl flex justify-between items-center mb-3 z-10">
+        <div class="flex items-center gap-2 text-amber-400 font-bold text-sm sm:text-base">
+            <span>⚔️</span>
+            <span class="tracking-wider">RPS QUEST</span>
+        </div>
+        <button id="sound-toggle-btn" onclick="toggleSound()" class="glass-panel px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-200 hover:text-amber-300 flex items-center gap-1.5 transition active:scale-95">
+            <span id="sound-icon">🔊</span>
+            <span id="sound-text">音效開啟</span>
+        </button>
+    </div>
+
+    <!-- 主容器 -->
+    <main id="app-container" class="w-full max-w-2xl z-10">
+
+        <!-- ========================================== -->
+        <!-- 畫面 1：冒險者登入與裝備選擇畫面 -->
+        <!-- ========================================== -->
+        <section id="setup-screen" class="glass-panel rounded-3xl p-5 sm:p-8 transition-all duration-300">
+            <!-- 標題區 -->
+            <div class="text-center mb-6 sm:mb-8">
+                <div class="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-xs font-bold tracking-widest mb-2">
+                    FIRST TO 5 WINS • 終極對決
+                </div>
+                <h1 class="text-3xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-500 drop-shadow">
+                    🎮 猜拳大冒險
+                </h1>
+                <p class="text-slate-300 text-xs sm:text-sm mt-2">
+                    選擇你的傳說裝備，率先奪得 <span class="text-amber-400 font-bold">5 勝</span> 成為猜拳大師！
+                </p>
+            </div>
+
+            <!-- 1. 冒險者名字輸入 -->
+            <div class="mb-6">
+                <label for="player-name-input" class="block text-sm font-bold text-amber-300 mb-2 flex items-center gap-1.5">
+                    <span>🪪</span> 冒險者大名
+                </label>
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="player-name-input" 
+                        maxlength="12"
+                        placeholder="請輸入名字（留空則為「無名勇者」）" 
+                        class="w-full bg-slate-900/80 border-2 border-slate-700 focus:border-amber-400 rounded-xl px-4 py-3 text-white placeholder-slate-500 outline-none transition text-base font-medium"
+                    >
+                    <button onclick="randomHeroName()" title="隨機產生勇者名稱" class="absolute right-2.5 top-1/2 -translate-y-1/2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1.5 rounded-lg border border-slate-600 transition">
+                        🎲 隨機
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. 裝備選擇 (卡片式設計) -->
+            <div class="mb-7">
+                <label class="block text-sm font-bold text-amber-300 mb-3 flex items-center justify-between">
+                    <span>🛡️ 選擇你的起始神器（點擊選取）</span>
+                    <span class="text-xs text-slate-400 font-normal">各有獨特被動技能</span>
+                </label>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4" id="equipment-list">
+                    <!-- 裝備 1：黃金鍵盤 -->
+                    <div onclick="selectEquipment(1)" id="equip-card-1" class="equip-card selected rounded-2xl p-4 cursor-pointer relative flex sm:flex-col items-center sm:text-center gap-3.5 sm:gap-2">
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl sm:text-3xl shrink-0">
+                            ⌨️
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex items-center sm:justify-center gap-1.5">
+                                <h3 class="font-bold text-amber-300 text-base">黃金鍵盤</h3>
+                                <span class="equip-check text-xs bg-amber-400 text-slate-950 font-black px-1.5 py-0.5 rounded">已裝備</span>
+                            </div>
+                            <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                                <span class="text-amber-200 font-semibold">【逆轉法則】</span>平手時有 <span class="text-amber-400 font-bold">20%</span> 機率直接改判為你獲勝！
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 裝備 2：魔法魔杖 -->
+                    <div onclick="selectEquipment(2)" id="equip-card-2" class="equip-card rounded-2xl p-4 cursor-pointer relative flex sm:flex-col items-center sm:text-center gap-3.5 sm:gap-2">
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-2xl sm:text-3xl shrink-0">
+                            🪄
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex items-center sm:justify-center gap-1.5">
+                                <h3 class="font-bold text-sky-300 text-base">魔法魔杖</h3>
+                                <span class="equip-check hidden text-xs bg-amber-400 text-slate-950 font-black px-1.5 py-0.5 rounded">已裝備</span>
+                            </div>
+                            <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                                <span class="text-sky-200 font-semibold">【絕對防禦】</span>獲得 <span class="text-sky-400 font-bold">1 次</span>魔法護盾，自動抵擋第一次失敗！
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 裝備 3：幸運幸運草 -->
+                    <div onclick="selectEquipment(3)" id="equip-card-3" class="equip-card rounded-2xl p-4 cursor-pointer relative flex sm:flex-col items-center sm:text-center gap-3.5 sm:gap-2">
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl sm:text-3xl shrink-0">
+                            🍀
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex items-center sm:justify-center gap-1.5">
+                                <h3 class="font-bold text-emerald-300 text-base">幸運幸運草</h3>
+                                <span class="equip-check hidden text-xs bg-amber-400 text-slate-950 font-black px-1.5 py-0.5 rounded">已裝備</span>
+                            </div>
+                            <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                                <span class="text-emerald-200 font-semibold">【雙倍暴擊】</span>獲勝時有 <span class="text-emerald-400 font-bold">30%</span> 機率觸發暴擊，額外多得 1 分！
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 開始冒險按鈕 -->
+            <button onclick="startAdventure()" class="btn-rpg w-full py-4 rounded-2xl text-slate-950 font-black text-lg sm:text-xl tracking-wider flex items-center justify-center gap-2 cursor-pointer">
+                <span>⚔️</span>
+                <span>開始冒險</span>
+            </button>
+        </section>
+
+
+        <!-- ========================================== -->
+        <!-- 畫面 2：戰鬥主畫面 -->
+        <!-- ========================================== -->
+        <section id="battle-screen" class="hidden glass-panel rounded-3xl p-4 sm:p-7 transition-all duration-300">
+            
+            <!-- 頂部狀態列：回合數 + 裝備狀態徽章 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-700/80">
+                <div class="flex items-center gap-2">
+                    <span class="bg-indigo-600/80 border border-indigo-400/40 text-indigo-100 text-xs sm:text-sm font-black px-3 py-1 rounded-full">
+                        第 <span id="round-display" class="text-amber-300">1</span> 回合
+                    </span>
+                    <span class="text-xs text-slate-400 hidden sm:inline">目標：先奪 5 勝</span>
+                </div>
+
+                <!-- 裝備與護盾動態徽章 -->
+                <div id="equip-status-badge" class="flex items-center gap-1.5 bg-slate-900/90 border border-amber-500/40 px-3 py-1 rounded-full text-xs sm:text-sm">
+                    <span id="badge-equip-icon">⌨️</span>
+                    <span id="badge-equip-name" class="font-bold text-amber-300">黃金鍵盤</span>
+                    <span id="shield-status-pill" class="hidden ml-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40">
+                        護盾充能中 🛡️
+                    </span>
+                </div>
+            </div>
+
+            <!-- 計分板與進度星星視覺化 -->
+            <div class="grid grid-cols-2 gap-3 sm:gap-6 my-4 sm:my-5">
+                <!-- 玩家分數卡片 -->
+                <div class="bg-slate-900/70 border border-indigo-500/30 rounded-2xl p-3 sm:p-4 relative overflow-hidden">
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span id="battle-player-name" class="font-bold text-sm sm:text-base text-indigo-200 truncate max-w-[110px] sm:max-w-[160px]">無名勇者</span>
+                        <span class="text-xl sm:text-2xl font-black text-amber-400"><span id="player-score-num">0</span> <span class="text-xs text-slate-400 font-normal">/ 5</span></span>
+                    </div>
+                    <!-- 5顆星進度 -->
+                    <div id="player-stars" class="flex gap-1 text-base sm:text-lg">
+                        <span class="opacity-25">⭐</span><span class="opacity-25">⭐</span><span class="opacity-25">⭐</span><span class="opacity-25">⭐</span><span class="opacity-25">⭐</span>
+                    </div>
+                </div>
+
+                <!-- 電腦分數卡片 -->
+                <div class="bg-slate-900/70 border border-rose-500/30 rounded-2xl p-3 sm:p-4 relative overflow-hidden">
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="font-bold text-sm sm:text-base text-rose-200">🤖 暗黑電腦</span>
+                        <span class="text-xl sm:text-2xl font-black text-rose-400"><span id="computer-score-num">0</span> <span class="text-xs text-slate-400 font-normal">/ 5</span></span>
+                    </div>
+                    <!-- 5顆星進度 -->
+                    <div id="computer-stars" class="flex gap-1 text-base sm:text-lg">
+                        <span class="opacity-25">💀</span><span class="opacity-25">💀</span><span class="opacity-25">💀</span><span class="opacity-25">💀</span><span class="opacity-25">💀</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 對決舞台區 -->
+            <div id="arena-stage" class="relative bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-2 border-slate-700/80 rounded-2xl p-4 sm:p-6 my-3 flex items-center justify-around min-h-[160px] sm:min-h-[190px] overflow-hidden">
+                
+                <!-- 浮動特效文字容器 -->
+                <div id="floating-fx-container" class="absolute inset-0 pointer-events-none flex items-center justify-center z-20"></div>
+
+                <!-- 左側：玩家出拳 -->
+                <div class="flex flex-col items-center z-10 w-1/3">
+                    <span class="text-xs font-bold text-indigo-300 mb-2 bg-indigo-950/80 px-2.5 py-0.5 rounded-full border border-indigo-500/30">我方</span>
+                    <div id="player-hand-display" class="text-6xl sm:text-7xl select-none transition-transform filter drop-shadow-[0_8px_12px_rgba(0,0,0,0.6)]">
+                        ✊
+                    </div>
+                    <span id="player-move-label" class="text-xs sm:text-sm font-bold text-slate-400 mt-2">準備出拳</span>
+                </div>
+
+                <!-- 中央 VS 標誌 -->
+                <div class="flex flex-col items-center justify-center z-10">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-amber-500 to-red-600 flex items-center justify-center font-fantasy font-black text-white text-sm sm:text-base shadow-lg border-2 border-amber-200">
+                        VS
+                    </div>
+                </div>
+
+                <!-- 右側：電腦出拳 -->
+                <div class="flex flex-col items-center z-10 w-1/3">
+                    <span class="text-xs font-bold text-rose-300 mb-2 bg-rose-950/80 px-2.5 py-0.5 rounded-full border border-rose-500/30">敵方</span>
+                    <div id="computer-hand-display" class="text-6xl sm:text-7xl select-none transition-transform filter drop-shadow-[0_8px_12px_rgba(0,0,0,0.6)]" style="transform: scaleX(-1);">
+                        ✊
+                    </div>
+                    <span id="computer-move-label" class="text-xs sm:text-sm font-bold text-slate-400 mt-2">等待中...</span>
+                </div>
+            </div>
+
+            <!-- 戰況播報欄 -->
+            <div id="battle-log-box" class="bg-slate-900/90 border border-slate-700 rounded-xl p-3.5 my-4 min-h-[68px] flex flex-col items-center justify-center text-center transition-colors">
+                <p id="battle-log-main" class="text-sm sm:text-base font-bold text-slate-200">
+                    請選擇下方的招式進行出拳！
+                </p>
+                <p id="battle-log-sub" class="text-xs text-amber-300 mt-1 hidden"></p>
+            </div>
+
+            <!-- 操作按鈕區：剪刀、石頭、布 -->
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-4 mt-2">
+                <button onclick="playRound('剪刀')" id="btn-scissors" class="btn-move rounded-2xl py-3.5 sm:py-4 px-2 flex flex-col items-center justify-center gap-1 cursor-pointer">
+                    <span class="text-3xl sm:text-4xl">✌️</span>
+                    <span class="font-black text-sm sm:text-base text-slate-100">剪刀</span>
+                </button>
+                <button onclick="playRound('石頭')" id="btn-rock" class="btn-move rounded-2xl py-3.5 sm:py-4 px-2 flex flex-col items-center justify-center gap-1 cursor-pointer">
+                    <span class="text-3xl sm:text-4xl">✊</span>
+                    <span class="font-black text-sm sm:text-base text-slate-100">石頭</span>
+                </button>
+                <button onclick="playRound('布')" id="btn-paper" class="btn-move rounded-2xl py-3.5 sm:py-4 px-2 flex flex-col items-center justify-center gap-1 cursor-pointer">
+                    <span class="text-3xl sm:text-4xl">🖐️</span>
+                    <span class="font-black text-sm sm:text-base text-slate-100">布</span>
+                </button>
+            </div>
+        </section>
+
+
+        <!-- ========================================== -->
+        <!-- 畫面 3：最終結算彈窗 (Modal) -->
+        <!-- ========================================== -->
+        <div id="result-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+            <div id="result-card" class="glass-panel border-2 border-amber-400/50 rounded-3xl p-6 sm:p-8 max-w-md w-full text-center transform transition-all scale-95 opacity-0">
+                
+                <!-- 勝敗圖示徽章 -->
+                <div id="result-badge-icon" class="w-20 h-20 mx-auto rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-5xl mb-4 shadow-lg">
+                    🏆
+                </div>
+
+                <!-- 標題與副標 -->
+                <h2 id="result-title" class="text-2xl sm:text-3xl font-black text-amber-300 mb-2">
+                    榮耀勝利！
+                </h2>
+                <p id="result-desc" class="text-sm sm:text-base text-slate-300 mb-5 leading-relaxed">
+                    恭喜冒險者擊敗電腦，成為猜拳大師！
+                </p>
+
+                <!-- 最終比分面板 -->
+                <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-4 mb-6">
+                    <div class="text-xs text-slate-400 mb-1">最終戰績（共進行 <span id="final-rounds">0</span> 回合）</div>
+                    <div class="flex items-center justify-center gap-4 text-2xl sm:text-3xl font-black">
+                        <div class="text-indigo-300">
+                            <div id="final-player-name" class="text-xs font-normal text-slate-400 mb-0.5">勇者</div>
+                            <span id="final-player-score">5</span>
+                        </div>
+                        <span class="text-slate-500 text-xl">:</span>
+                        <div class="text-rose-400">
+                            <div class="text-xs font-normal text-slate-400 mb-0.5">暗黑電腦</div>
+                            <span id="final-computer-score">2</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 結算操作按鈕 -->
+                <div class="flex flex-col gap-3">
+                    <button onclick="rematchSameGear()" class="btn-rpg w-full py-3.5 rounded-xl text-slate-950 font-black text-base flex items-center justify-center gap-2 cursor-pointer">
+                        <span>🔄</span>
+                        <span>再挑戰一次（保留名字與裝備）</span>
+                    </button>
+                    <button onclick="returnToSetup()" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                        <span>🛡️</span>
+                        <span>重新選擇裝備 / 改名</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- JavaScript 核心邏輯、動畫與 Web Audio 音效 -->
+    <!-- ========================================== -->
+    <script>
+        // --- 遊戲常數與資料設定 ---
+        const TARGET_WINS = 5;
+        const MOVE_EMOJIS = {
+            '剪刀': '✌️',
+            '石頭': '✊',
+            '布': '🖐️'
+        };
+        const OPTIONS = ['剪刀', '石頭', '布'];
+
+        const EQUIPMENTS = {
+            1: {
+                id: 1,
+                name: '黃金鍵盤',
+                icon: '⌨️',
+                desc: '平手時有 20% 機率逆轉勝！',
+                colorClass: 'text-amber-300',
+                borderClass: 'border-amber-500/40'
+            },
+            2: {
+                id: 2,
+                name: '魔法魔杖',
+                icon: '🪄',
+                desc: '獲得 1 次抵擋失敗的魔法護盾！',
+                colorClass: 'text-sky-300',
+                borderClass: 'border-sky-500/40'
+            },
+            3: {
+                id: 3,
+                name: '幸運幸運草',
+                icon: '🍀',
+                desc: '獲勝時有 30% 機率暴擊得 2 分！',
+                colorClass: 'text-emerald-300',
+                borderClass: 'border-emerald-500/40'
+            }
+        };
+
+        const RANDOM_NAMES = [
+            '星辰劍士', '猜拳之神', '暗影行者', '黃金聖騎士', 
+            '幸運旅人', '奧術法師', '無畏勇者', '疾風忍者'
+        ];
+
+        // --- 遊戲狀態變數 ---
+        let state = {
+            playerName: '無名勇者',
+            selectedEquipId: 1,
+            playerWins: 0,
+            computerWins: 0,
+            roundNum: 1,
+            hasShield: false,
+            isAnimating: false,
+            soundEnabled: true
+        };
+
+        // --- Web Audio API 合成音效引擎 (免外部音檔) ---
+        const AudioEngine = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+            playTone(freq, type, duration, startTime = 0, vol = 0.15) {
+                if (!state.soundEnabled) return;
+                this.init();
+                const now = this.ctx.currentTime + startTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            },
+            // 點擊按鈕音效
+            click() {
+                this.playTone(520, 'sine', 0.08, 0, 0.1);
+            },
+            // 出拳搖晃音效
+            shake() {
+                this.playTone(180, 'triangle', 0.1, 0, 0.12);
+                this.playTone(220, 'triangle', 0.1, 0.18, 0.12);
+                this.playTone(260, 'triangle', 0.12, 0.36, 0.15);
+            },
+            // 一般勝利音效
+            win() {
+                this.playTone(523.25, 'sine', 0.15, 0, 0.15); // C5
+                this.playTone(659.25, 'sine', 0.25, 0.12, 0.15); // E5
+            },
+            // 失敗音效
+            lose() {
+                this.playTone(300, 'sawtooth', 0.2, 0, 0.1);
+                this.playTone(210, 'sawtooth', 0.3, 0.15, 0.1);
+            },
+            // 平手音效
+            draw() {
+                this.playTone(440, 'triangle', 0.15, 0, 0.1);
+                this.playTone(440, 'triangle', 0.15, 0.18, 0.1);
+            },
+            // 裝備技能觸發 (黃金逆轉 / 幸運草暴擊)
+            skillTrigger() {
+                this.playTone(587.33, 'sine', 0.12, 0, 0.18); // D5
+                this.playTone(783.99, 'sine', 0.12, 0.08, 0.18); // G5
+                this.playTone(1046.50, 'sine', 0.35, 0.16, 0.2); // C6
+            },
+            // 魔法護盾格擋音效
+            shieldBlock() {
+                this.playTone(350, 'square', 0.1, 0, 0.12);
+                this.playTone(700, 'sine', 0.3, 0.08, 0.18);
+            },
+            // 最終大勝利粉絲號角
+            grandVictory() {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((n, i) => {
+                    this.playTone(n, 'triangle', 0.25, i * 0.12, 0.2);
+                });
+            },
+            // 最終戰敗音效
+            grandDefeat() {
+                const notes = [392.00, 369.99, 349.23, 311.13];
+                notes.forEach((n, i) => {
+                    this.playTone(n, 'sawtooth', 0.28, i * 0.18, 0.12);
+                });
+            }
+        };
+
+        // --- UI 互動控制函式 ---
+
+        // 切換靜音
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            const text = document.getElementById('sound-text');
+            if (state.soundEnabled) {
+                icon.textContent = '🔊';
+                text.textContent = '音效開啟';
+                AudioEngine.click();
+            } else {
+                icon.textContent = '🔇';
+                text.textContent = '已靜音';
+            }
+        }
+
+        // 隨機產生冒險者名稱
+        function randomHeroName() {
+            AudioEngine.click();
+            const input = document.getElementById('player-name-input');
+            const randomName = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
+            input.value = randomName;
+        }
+
+        // 選擇裝備卡片
+        function selectEquipment(id) {
+            AudioEngine.click();
+            state.selectedEquipId = id;
+            
+            for (let i = 1; i <= 3; i++) {
+                const card = document.getElementById(`equip-card-${i}`);
+                const check = card.querySelector('.equip-check');
+                if (i === id) {
+                    card.classList.add('selected');
+                    check.classList.remove('hidden');
+                } else {
+                    card.classList.remove('selected');
+                    check.classList.add('hidden');
+                }
+            }
+        }
+
+        // 開始冒險（進入戰鬥畫面）
+        function startAdventure() {
+            AudioEngine.click();
+            const rawName = document.getElementById('player-name-input').value.trim();
+            state.playerName = rawName || '無名勇者';
+
+            // 切換畫面
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('battle-screen').classList.remove('hidden');
+
+            initBattleState();
+        }
+
+        // 初始化戰鬥數據
+        function initBattleState() {
+            state.playerWins = 0;
+            state.computerWins = 0;
+            state.roundNum = 1;
+            state.hasShield = (state.selectedEquipId === 2);
+            state.isAnimating = false;
+
+            const equip = EQUIPMENTS[state.selectedEquipId];
+
+            // 更新頂部名稱與裝備徽章
+            document.getElementById('battle-player-name').textContent = state.playerName;
+            document.getElementById('badge-equip-icon').textContent = equip.icon;
+            const badgeNameEl = document.getElementById('badge-equip-name');
+            badgeNameEl.textContent = equip.name;
+            badgeNameEl.className = `font-bold ${equip.colorClass}`;
+
+            updateShieldUI();
+            updateScoreboardUI();
+            resetHandsToReady();
+
+            // 重置播報欄
+            setBattleLog(`歡迎勇敢的冒險者【${state.playerName}】！`, `裝備被動：${equip.desc}`, 'text-slate-200');
+            setMoveButtonsDisabled(false);
+        }
+
+        // 更新護盾狀態顯示
+        function updateShieldUI() {
+            const shieldPill = document.getElementById('shield-status-pill');
+            if (state.selectedEquipId === 2) {
+                shieldPill.classList.remove('hidden');
+                if (state.hasShield) {
+                    shieldPill.textContent = '護盾充能中 🛡️';
+                    shieldPill.className = 'ml-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40 animate-pulse';
+                } else {
+                    shieldPill.textContent = '護盾已破碎 💔';
+                    shieldPill.className = 'ml-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-500 border border-slate-700';
+                }
+            } else {
+                shieldPill.classList.add('hidden');
+            }
+        }
+
+        // 更新計分板與進度星星
+        function updateScoreboardUI() {
+            document.getElementById('round-display').textContent = state.roundNum;
+            document.getElementById('player-score-num').textContent = state.playerWins;
+            document.getElementById('computer-score-num').textContent = state.computerWins;
+
+            // 渲染玩家星星
+            const pStarsEl = document.getElementById('player-stars');
+            let pHtml = '';
+            for (let i = 1; i <= TARGET_WINS; i++) {
+                if (i <= state.playerWins) {
+                    pHtml += '<span class="transform scale-110 transition-transform drop-shadow-[0_0_6px_rgba(250,204,21,0.8)]">⭐</span>';
+                } else {
+                    pHtml += '<span class="opacity-20">⭐</span>';
+                }
+            }
+            pStarsEl.innerHTML = pHtml;
+
+            // 渲染電腦骷髏進度
+            const cStarsEl = document.getElementById('computer-stars');
+            let cHtml = '';
+            for (let i = 1; i <= TARGET_WINS; i++) {
+                if (i <= state.computerWins) {
+                    cHtml += '<span class="transform scale-110 transition-transform drop-shadow-[0_0_6px_rgba(244,63,94,0.8)]">💀</span>';
+                } else {
+                    cHtml += '<span class="opacity-20">💀</span>';
+                }
+            }
+            cStarsEl.innerHTML = cHtml;
+        }
+
+        // 重置雙手為蓄力石頭狀態
+        function resetHandsToReady() {
+            const pHand = document.getElementById('player-hand-display');
+            const cHand = document.getElementById('computer-hand-display');
+            pHand.textContent = '✊';
+            cHand.textContent = '✊';
+            pHand.className = 'text-6xl sm:text-7xl select-none filter drop-shadow-[0_8px_12px_rgba(0,0,0,0.6)]';
+            cHand.className = 'text-6xl sm:text-7xl select-none filter drop-shadow-[0_8px_12px_rgba(0,0,0,0.6)]';
+            cHand.style.transform = 'scaleX(-1)';
+
+            document.getElementById('player-move-label').textContent = '準備出拳';
+            document.getElementById('computer-move-label').textContent = '蓄勢待發';
+        }
+
+        // 啟用/禁用出拳按鈕
+        function setMoveButtonsDisabled(disabled) {
+            document.getElementById('btn-scissors').disabled = disabled;
+            document.getElementById('btn-rock').disabled = disabled;
+            document.getElementById('btn-paper').disabled = disabled;
+        }
+
+        // 設定戰況播報文字
+        function setBattleLog(mainText, subText = '', mainColorClass = 'text-white') {
+            const mainEl = document.getElementById('battle-log-main');
+            const subEl = document.getElementById('battle-log-sub');
+            mainEl.textContent = mainText;
+            mainEl.className = `text-sm sm:text-base font-bold ${mainColorClass}`;
+
+            if (subText) {
+                subEl.textContent = subText;
+                subEl.classList.remove('hidden');
+            } else {
+                subEl.classList.add('hidden');
+            }
+        }
+
+        // 在舞台中央產生飄浮特效字樣
+        function spawnFloatingBadge(text, bgGradientClass) {
+            const container = document.getElementById('floating-fx-container');
+            const badge = document.createElement('div');
+            badge.className = `anim-float-badge px-4 py-1.5 rounded-full font-black text-sm sm:text-base text-white shadow-xl border border-white/40 ${bgGradientClass}`;
+            badge.textContent = text;
+            container.appendChild(badge);
+            setTimeout(() => badge.remove(), 1500);
+        }
+
+        // 觸發舞台外框發光與震動
+        function triggerArenaEffect(effectClass, shakeScreen = false) {
+            const arena = document.getElementById('arena-stage');
+            const app = document.getElementById('app-container');
+            
+            arena.classList.remove('anim-gold-glow', 'anim-shield-flash', 'anim-clover-flash');
+            void arena.offsetWidth; // 強制重繪
+            arena.classList.add(effectClass);
+
+            if (shakeScreen) {
+                app.classList.remove('anim-crit-shake');
+                void app.offsetWidth;
+                app.classList.add('anim-crit-shake');
+            }
+        }
+
+        // --- 核心戰鬥回合邏輯 ---
+        function playRound(playerChoice) {
+            if (state.isAnimating) return;
+            state.isAnimating = true;
+            setMoveButtonsDisabled(true);
+
+            // 1. 開始搖晃出拳動畫
+            resetHandsToReady();
+            const pHand = document.getElementById('player-hand-display');
+            const cHand = document.getElementById('computer-hand-display');
+            
+            pHand.classList.add('anim-shake-left');
+            cHand.classList.add('anim-shake-right');
+            setBattleLog('猜拳對決中...', '剪刀、石頭、布！', 'text-amber-300');
+            AudioEngine.shake();
+
+            // 2. 延遲 550ms 後揭曉出拳與勝負計算
+            setTimeout(() => {
+                const computerChoice = OPTIONS[Math.floor(Math.random() * OPTIONS.length)];
+
+                // 移除搖晃並顯示實際出拳圖案
+                pHand.classList.remove('anim-shake-left');
+                cHand.classList.remove('anim-shake-right');
+                
+                pHand.textContent = MOVE_EMOJIS[playerChoice];
+                cHand.textContent = MOVE_EMOJIS[computerChoice];
+                
+                pHand.classList.add('anim-reveal-left');
+                cHand.classList.add('anim-reveal-right');
+
+                document.getElementById('player-move-label').textContent = playerChoice;
+                document.getElementById('computer-move-label').textContent = computerChoice;
+
+                // 執行原版 Python 邏輯判定
+                evaluateRoundResult(playerChoice, computerChoice);
+
+            }, 550);
+        }
+
+        function evaluateRoundResult(playerChoice, computerChoice) {
+            const equipId = state.selectedEquipId;
+
+            // 情況 A：平手
+            if (playerChoice === computerChoice) {
+                // 裝備 1：黃金鍵盤 (20% 機率逆轉勝)
+                if (equipId === 1 && Math.random() < 0.2) {
+                    state.playerWins += 1;
+                    AudioEngine.skillTrigger();
+                    triggerArenaEffect('anim-gold-glow', true);
+                    spawnFloatingBadge('⌨️ 黃金鍵盤：逆轉勝 +1！', 'bg-gradient-to-r from-amber-500 to-yellow-600');
+                    setBattleLog(
+                        '✨ 觸發【黃金鍵盤】幸運效果！',
+                        '原本平手，但系統改判為你獲勝 (+1 分)！',
+                        'text-amber-300'
+                    );
+                } else {
+                    AudioEngine.draw();
+                    setBattleLog(
+                        `🤝 雙方都出了【${playerChoice}】，平手！`,
+                        '沒有人得分，繼續下一回合。',
+                        'text-slate-300'
+                    );
+                }
+            }
+            // 情況 B：玩家獲勝
+            else if (
+                (playerChoice === '剪刀' && computerChoice === '布') ||
+                (playerChoice === '石頭' && computerChoice === '剪刀') ||
+                (playerChoice === '布' && computerChoice === '石頭')
+            ) {
+                // 裝備 3：幸運幸運草 (30% 機率暴擊得 2 分)
+                if (equipId === 3 && Math.random() < 0.3) {
+                    state.playerWins += 2;
+                    AudioEngine.skillTrigger();
+                    triggerArenaEffect('anim-clover-flash', true);
+                    spawnFloatingBadge('🍀 幸運草暴擊 +2 分！', 'bg-gradient-to-r from-emerald-500 to-teal-600');
+                    setBattleLog(
+                        '✨ 觸發【幸運幸運草】雙倍暴擊！',
+                        `【${playerChoice}】擊敗【${computerChoice}】，本回合狂得 2 分！`,
+                        'text-emerald-300'
+                    );
+                } else {
+                    state.playerWins += 1;
+                    AudioEngine.win();
+                    spawnFloatingBadge('🎉 獲勝 +1 分', 'bg-indigo-600');
+                    setBattleLog(
+                        `🎉 這回合你贏了！`,
+                        `你的【${playerChoice}】成功壓制電腦的【${computerChoice}】(+1 分)。`,
+                        'text-indigo-300'
+                    );
+                }
+            }
+            // 情況 C：玩家落敗
+            else {
+                // 裝備 2：魔法魔杖 (抵擋第一次失敗)
+                if (equipId === 2 && state.hasShield) {
+                    state.hasShield = false;
+                    updateShieldUI();
+                    AudioEngine.shieldBlock();
+                    triggerArenaEffect('anim-shield-flash', true);
+                    spawnFloatingBadge('🛡️ 魔法護盾格擋成功！', 'bg-gradient-to-r from-sky-500 to-blue-600');
+                    setBattleLog(
+                        '🛡️ 觸發【魔法魔杖】絕對防禦！',
+                        `護盾破碎並抵擋了【${computerChoice}】的攻擊，電腦未得分！`,
+                        'text-sky-300'
+                    );
+                } else {
+                    state.computerWins += 1;
+                    AudioEngine.lose();
+                    spawnFloatingBadge('💥 電腦得分 +1', 'bg-rose-600');
+                    setBattleLog(
+                        `💥 這回合電腦贏了！`,
+                        `電腦的【${computerChoice}】克制了你的【${playerChoice}】。`,
+                        'text-rose-400'
+                    );
+                }
+            }
+
+            // 更新分數面板
+            updateScoreboardUI();
+
+            // 檢查是否有人達到目標勝場 (5 勝)
+            if (state.playerWins >= TARGET_WINS || state.computerWins >= TARGET_WINS) {
+                setTimeout(() => {
+                    showFinalResult();
+                }, 900);
+            } else {
+                state.roundNum += 1;
+                document.getElementById('round-display').textContent = state.roundNum;
+                state.isAnimating = false;
+                setMoveButtonsDisabled(false);
+            }
+        }
+
+        // --- 最終結算彈窗與彩帶特效 ---
+        function showFinalResult() {
+            const modal = document.getElementById('result-modal');
+            const card = document.getElementById('result-card');
+            const isPlayerWinner = state.playerWins >= TARGET_WINS;
+
+            // 填入數據
+            document.getElementById('final-rounds').textContent = state.roundNum;
+            document.getElementById('final-player-name').textContent = state.playerName;
+            document.getElementById('final-player-score').textContent = state.playerWins;
+            document.getElementById('final-computer-score').textContent = state.computerWins;
+
+            const badgeIcon = document.getElementById('result-badge-icon');
+            const title = document.getElementById('result-title');
+            const desc = document.getElementById('result-desc');
+
+            if (isPlayerWinner) {
+                AudioEngine.grandVictory();
+                badgeIcon.textContent = '🏆';
+                badgeIcon.className = 'w-20 h-20 mx-auto rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-5xl mb-4 shadow-[0_0_30px_rgba(250,204,21,0.5)] animate-bounce';
+                title.textContent = '🌟 榮耀勝利！ 🌟';
+                title.className = 'text-2xl sm:text-3xl font-black text-amber-300 mb-2';
+                desc.innerHTML = `恭喜冒險者 <span class="text-amber-300 font-bold">【${state.playerName}】</span> 擊敗暗黑電腦，登頂成為傳說猜拳大師！`;
+                card.className = 'glass-panel border-2 border-amber-400/70 rounded-3xl p-6 sm:p-8 max-w-md w-full text-center transform transition-all duration-300 scale-100 opacity-100';
+                startConfetti();
+            } else {
+                AudioEngine.grandDefeat();
+                badgeIcon.textContent = '💀';
+                badgeIcon.className = 'w-20 h-20 mx-auto rounded-full bg-rose-500/20 border-2 border-rose-500 flex items-center justify-center text-5xl mb-4 shadow-[0_0_30px_rgba(244,63,94,0.4)]';
+                title.textContent = '💻 挑戰惜敗...';
+                title.className = 'text-2xl sm:text-3xl font-black text-rose-400 mb-2';
+                desc.innerHTML = `很可惜，暗黑電腦率先奪得 5 勝。重整旗鼓，下次一定能奪回榮耀！`;
+                card.className = 'glass-panel border-2 border-rose-500/60 rounded-3xl p-6 sm:p-8 max-w-md w-full text-center transform transition-all duration-300 scale-100 opacity-100';
+            }
+
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                card.classList.remove('scale-95', 'opacity-0');
+                card.classList.add('scale-100', 'opacity-100');
+            });
+        }
+
+        // 再挑戰一次（保留名字與裝備）
+        function rematchSameGear() {
+            AudioEngine.click();
+            stopConfetti();
+            closeResultModal();
+            initBattleState();
+        }
+
+        // 返回裝備選擇/改名畫面
+        function returnToSetup() {
+            AudioEngine.click();
+            stopConfetti();
+            closeResultModal();
+            document.getElementById('battle-screen').classList.add('hidden');
+            document.getElementById('setup-screen').classList.remove('hidden');
+        }
+
+        function closeResultModal() {
+            const modal = document.getElementById('result-modal');
+            const card = document.getElementById('result-card');
+            card.classList.add('scale-95', 'opacity-0');
+            modal.classList.add('hidden');
+        }
+
+        // --- 勝利彩帶粒子 Canvas 動畫 ---
+        let confettiAnimId = null;
+        function startConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#facc15', '#f59e0b', '#38bdf8', '#4ade80', '#f472b6', '#a855f7'];
+            const pieces = Array.from({ length: 90 }, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                w: Math.random() * 10 + 6,
+                h: Math.random() * 6 + 4,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                speedY: Math.random() * 3 + 2,
+                speedX: Math.random() * 2 - 1,
+                angle: Math.random() * 360,
+                spin: Math.random() * 6 - 3
+            }));
+
+            function render() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.y += p.speedY;
+                    p.x += p.speedX;
+                    p.angle += p.spin;
+                    if (p.y > canvas.height) {
+                        p.y = -20;
+                        p.x = Math.random() * canvas.width;
+                    }
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.angle * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+                confettiAnimId = requestAnimationFrame(render);
+            }
+            render();
+        }
+
+        function stopConfetti() {
+            if (confettiAnimId) {
+                cancelAnimationFrame(confettiAnimId);
+                confettiAnimId = null;
+            }
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // 視窗縮放時同步調整彩帶畫布大小
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('confetti-canvas');
+            if (canvas) {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+        });
+    </script>
+</body>
+</html>
